@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juros-Compostos-Bola-de-Neve</title>
+    <!-- Fontes: uma serifada de destaque + uma para número/dados-->
+     <link rel="preconnect" href="https://fronts.googleapis.com">
+     <link href="https://fronts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=jetBrains+Mano:wght@400;600&display=swap" rel="stylesheet">
+     <style>
+       /* ========================================
+          1) TOKENS (variáveis CSS) - paleta e tipografia
+          ======================================== */
+      :root {
+        --verde-escuro: #16302a;  /* fundo principal */
+        --verde-card:   #1f4038;  /* cartões */
+        --dourado:      #d9a441;  /*destaque (juros) */
+        --creme:        #eef2e6;  /* texto principal */
+        --creme-fraca:  #a9baa9;  /* texto secundário */
+        --linha:        #2d5347;  
+
+        --front-display: 'Fraunces', serif;
+        --fonte-corpo:   'Inter', sans-serif;
+        --fonte-dado:    'jetBrains Mano', monospace;
+      }
+
+      /* Reset simples */
+      *{box-sizing: border-box; margin: 0; padding: 0; }
+       
+      body{
+        background: var(--verde-escuro);
+        color: var(--creme) ;
+        front-family: var(--fonte-corpo);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 16px;
+      }
+
+      .container{
+        width: 100%;
+        max-width: 900px;
+      }
+
+      header{
+        margin-bottom: 28px;
+      }
+
+      header h1{
+        font-family: var(--front-display);
+        font-weight: 600;
+        font-weight: 1.1;
+      }
+
+      header p{
+        color: var(--creme-fraca);
+        margin-top: 8px;
+        max-width: 55ch;
+      }
+
+      /* ==========================================
+         2)LAYOUT -grid com formulário + visualização
+         ========================================== */
+      .painel{
+        display: grid;
+        grid-template-columns: 1fr 1.3fr;
+        gap: 24px;
+      }
+      
+      @media (max-width: 680px){
+        .painel{ grid-template-columns: 1fr; }
+      }
+
+      .card{
+        background: var(--verde-card);
+        border: 1px solid var(--linha);
+        border-radius: 14px;
+        padding: 24px;
+      }
+
+      /*---- Formulário ---- */
+      .campo{
+        margin-bottom: 18px;
+      }
+
+      .campo label{
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        color: var(--creme-fraca);
+        margin-bottom: 6px;
+      }
+
+      .campo label span.valor{
+        font-family: var(--fonte-dado);
+        color: var(--dourado)
+      }
+
+      input[ type="range"]{
+        width: 100%;
+        accent-color: var(--dourado);
+      }
+
+      input[type="number"]{
+        width: 100%;
+        background: var(--verde-escuro);
+        border: 1px solid var(--linha);
+        color: var(--creme);
+        font-family: var(--fonte-dado);
+        font-size: 16px;
+        padding: 10px 12px;
+        border-radius: 8px;
+      }
+
+      input[type="number"]:focus,
+      input[type="range"]:focus{
+        outline: 2px solid var(--dourado);
+        outline-offset: 2px;
+      }
+
+      /* ---- Resultado em destaque ---- */
+       .resultado{
+         margin-top: 22px;
+         padding-top: 18px;
+         border-top: 1px solid var(--linha);
+       }
+
+       .resultado .rotulo{
+        font-size: 13px;
+        color: var(--creme-fraca);
+       }
+
+       .resultado .montante{
+        font-family: var(--fonte-dado);
+        font-size: 34px;
+        font-weight: 600;
+        color: var(--dourado);
+       }
+
+       .resultado .juros{
+        font-size: 13px;
+        color: var(--creme-fraca);
+        margin-top: 4px;
+       }
+      
+       /* ---- Visualização: "bola de neve" crescendo ano a ano ---- */
+  .grafico{
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .grafico h2{
+    font-family: var(--fonte-display);
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+
+  .barras{
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 260px;
+    border-bottom: 1px solid var(--linha);
+    padding-bottom: 4px;
+  }
+
+  .barra-item{
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+  }
+
+  .barra{
+    width: 100%;
+    background: linear-gradient(180deg, var(--dourado), #a97a24);
+    border-radius: 4px 4px 0 0;
+    /* a altura é definida via JS (style.height) */
+    transition: height 0.6s ease;
+  }
+
+  .barra-item .ano{
+    font-size: 11px;
+    color: var(--creme-fraca);
+    margin-top: 6px;
+    font-family: var(--fonte-dado);
+  }
+
+     </style>
+</head>
+<body>
+  <div class="container">
+
+  <header>
+    <h1>A bola de neve dos juros compostos</h1>
+    <p>Ajuste os valores abaixo e veja o dinheiro crescer sozinho: cada barra é um ano, e os juros de um ano passam a render juros no ano seguinte.</p>
+  </header>
+
+  <div class="painel">
+
+    <!-- ==== CARTÃO 1: formulário ==== -->
+    <section class="card">
+      <div class="campo">
+        <label for="principal">Valor inicial <span class="valor" id="valorPrincipal">R$ 1.000</span></label>
+        <input type="range" id="principal" min="100" max="50000" step="100" value="1000">
+      </div>
+
+      <div class="campo">
+        <label for="taxa">Taxa de juros ao ano <span class="valor" id="valorTaxa">10%</span></label>
+        <input type="range" id="taxa" min="1" max="30" step="0.5" value="10">
+      </div>
+
+      <div class="campo">
+        <label for="anos">Período <span class="valor" id="valorAnos">10 anos</span></label>
+        <input type="range" id="anos" min="1" max="20" step="1" value="10">
+      </div>
+
+      <div class="resultado">
+        <div class="rotulo">Valor final</div>
+        <div class="montante" id="montanteFinal">R$ 0,00</div>
+        <div class="juros" id="jurosGanhos">Juros ganhos: R$ 0,00</div>
+      </div>
+    </section>
+
+    <!-- ==== CARTÃO 2: gráfico de barras ==== -->
+    <section class="card grafico">
+      <h2>Crescimento ano a ano</h2>
+      <div class="barras" id="barras"></div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+  // ============================================
+  // 3) LÓGICA — cálculo de juros compostos
+  // ============================================
+
+  // Pega os elementos do formulário
+  const inputPrincipal = document.getElementById('principal');
+  const inputTaxa      = document.getElementById('taxa');
+  const inputAnos      = document.getElementById('anos');
+
+  // Pega os elementos onde vamos mostrar resultados
+  const labelPrincipal = document.getElementById('valorPrincipal');
+  const labelTaxa      = document.getElementById('valorTaxa');
+  const labelAnos      = document.getElementById('valorAnos');
+  const montanteFinal  = document.getElementById('montanteFinal');
+  const jurosGanhos    = document.getElementById('jurosGanhos');
+  const barrasContainer = document.getElementById('barras');
+
+  // Formata número como moeda brasileira
+  function formatarMoeda(valor){
+    return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  // Calcula o valor acumulado ano a ano
+  // Fórmula: M = P * (1 + i)^t
+  function calcularEvolucao(principal, taxaPercentual, anos){
+    const i = taxaPercentual / 100;
+    const valores = [];
+    for(let ano = 0; ano <= anos; ano++){
+      const montante = principal * Math.pow(1 + i, ano);
+      valores.push(montante);
+    }
+    return valores;
+  }
+
+  // Redesenha toda a interface com base nos valores atuais
+  function atualizar(){
+    const principal = Number(inputPrincipal.value);
+    const taxa      = Number(inputTaxa.value);
+    const anos      = Number(inputAnos.value);
+
+    // Atualiza os rótulos ao lado dos controles
+    labelPrincipal.textContent = formatarMoeda(principal);
+    labelTaxa.textContent      = taxa + '%';
+    labelAnos.textContent      = anos + (anos === 1 ? ' ano' : ' anos');
+
+    // Calcula a evolução ano a ano
+    const evolucao = calcularEvolucao(principal, taxa, anos);
+    const valorFinal = evolucao[evolucao.length - 1];
+    const juros = valorFinal - principal;
+
+    montanteFinal.textContent = formatarMoeda(valorFinal);
+    jurosGanhos.textContent = 'Juros ganhos: ' + formatarMoeda(juros);
+
+    // Redesenha as barras do gráfico
+    desenharBarras(evolucao);
+  }
+
+  // Cria uma barra para cada ano, com altura proporcional ao valor
+  function desenharBarras(evolucao){
+    barrasContainer.innerHTML = ''; // limpa o gráfico anterior
+    const maior = evolucao[evolucao.length - 1];
+
+    evolucao.forEach((valor, ano) => {
+      const item = document.createElement('div');
+      item.className = 'barra-item';
+
+      const barra = document.createElement('div');
+      barra.className = 'barra';
+      // altura proporcional ao maior valor (máximo 100%)
+      const alturaPercentual = (valor / maior) * 100;
+      barra.style.height = alturaPercentual + '%';
+      barra.title = 'Ano ' + ano + ': ' + formatarMoeda(valor);
+
+      const rotuloAno = document.createElement('div');
+      rotuloAno.className = 'ano';
+      rotuloAno.textContent = ano;
+
+      item.appendChild(barra);
+      item.appendChild(rotuloAno);
+      barrasContainer.appendChild(item);
+    });
+  }
+
+  // Sempre que o usuário mexer em um controle, recalcula tudo
+  [inputPrincipal, inputTaxa, inputAnos].forEach(input => {
+    input.addEventListener('input', atualizar);
+  });
+
+  // Primeira renderização, ao carregar a página
+  atualizar();
+</script>
+  
+</body>
+</html>
